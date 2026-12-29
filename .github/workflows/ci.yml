@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: go vet
+        run: go vet ./...
+      - name: Tests (incl. golden frames)
+        run: go test ./...
+      - name: Builds, and renders a preview without hardware
+        run: |
+          CGO_ENABLED=0 go build -o dist/deskpanel ./cmd/deskpanel
+          ./dist/deskpanel --check --config examples/config.json
+          ./dist/deskpanel --preview dist/preview.png --fixture calm --config examples/config.json --page 2
+      - name: Preview mode still compiles off Linux
+        run: GOOS=darwin go vet ./...
+      - name: No private strings
+        run: sh scripts/check-clean.sh
+        env:
+          CHECK_CLEAN_EXTRA: ${{ secrets.CHECK_CLEAN_EXTRA }}
+      - name: Secret scan (gitleaks CLI; the Action needs a paid license for organizations)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --no-banner

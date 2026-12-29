@@ -1,0 +1,10 @@
+# udev rule: a stable name and group access for the panel's serial port.
+# Install: copy to /etc/udev/rules.d/99-deskpanel.rules, then
+#   udevadm control --reload && udevadm trigger
+# Then use "device": "/dev/deskpanel" in the config.
+#
+# Find the values of your unit with:  udevadm info -a -n /dev/ttyACM0 | grep -E 'idVendor|idProduct|serial'
+# Revision A panels usually report serial "USB35INCHIPSV2" (vendor 1a86, product 5722).
+# Most distributions already create /dev/serial/by-id/usb-…USB35INCHIPSV2-if00 (the default device),
+# so this rule is optional.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="<VENDOR_ID>", ATTRS{idProduct}=="<PRODUCT_ID>", SYMLINK+="deskpanel", GROUP="dialout", MODE="0660"

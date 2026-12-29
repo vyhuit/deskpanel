@@ -1,0 +1,62 @@
+# deskpanel: status panel on a 3.5" USB serial smart screen.
+# Install: copy the binary to /usr/local/bin/deskpanel, the config to /etc/deskpanel/config.json,
+# this file to /etc/systemd/system/deskpanel.service, then:
+#   useradd --system --no-create-home --shell /usr/sbin/nologin deskpanel
+#   usermod -aG dialout deskpanel
+#   systemctl daemon-reload && systemctl enable --now deskpanel
+[Unit]
+Description=deskpanel (status on the 3.5" USB panel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/local/bin/deskpanel --config /etc/deskpanel/config.json
+User=deskpanel
+Group=deskpanel
+# dialout: the serial port. Add "input" (and the DeviceAllow line below) only when power_button is true.
+SupplementaryGroups=dialout
+Restart=always
+RestartSec=5
+WatchdogSec=180
+TimeoutStopSec=20
+
+# resource safety net, far above normal use
+MemoryMax=48M
+CPUQuota=15%
+Nice=10
+IOSchedulingClass=idle
+
+# sandbox
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+DevicePolicy=closed
+DeviceAllow=char-ttyACM rw
+# DeviceAllow=char-input r
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ReadOnlyPaths=/etc/deskpanel
+# A file source outside /etc must be readable too, for example:
+# ReadOnlyPaths=/run/<YOUR-PRODUCER>
+# Remembers a manual "screen off" across restarts: /var/lib/deskpanel/screen
+StateDirectory=deskpanel
+
+[Install]
+WantedBy=multi-user.target
