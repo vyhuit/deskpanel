@@ -1,0 +1,36 @@
+{
+  "device": "/dev/serial/by-id/usb-Turing_UsbMonitor_USB35INCHIPSV2-if00",
+  "flip": false,
+  "title": "All systems OK",
+  "timezone": "Europe/Berlin",
+  "night": { "from": "23:00", "to": "07:00" },
+  "brightness": { "calm": 40, "incident": 100, "nosignal": 70, "night": 5, "stopped": 20 },
+  "source": {
+    "url": "https://status.example.com/panel.json",
+    "headers": { "Authorization": "Bearer <TOKEN>" },
+    "interval": "60s",
+    "timeout": "10s",
+    "stale_after": "12m",
+    "unreachable_after": "100s"
+  },
+  "probe": { "label": "Internet", "addr": "one.one.one.one:443" },
+  "page_seconds": 20,
+  "pages": [
+    {
+      "cards": [
+        { "title": "SYSTEM", "tag": "local", "metrics": ["cpu", "mem", "temp"], "sparkline": "load" },
+        { "title": "HOST", "metrics": ["load", "disk", "uptime"] }
+      ]
+    },
+    {
+      "cards": [
+        { "title": "SERVICES", "tag": "from the source", "metrics": ["item:web", "item:database", "item:queue"] },
+        { "title": "STORAGE", "metrics": ["disk", "disk:/mnt/data", "item:backup"] },
+        { "title": "LINK", "metrics": ["latency", "uptime"] }
+      ],
+      "chips": ["item:certs", "item:updates", "load"]
+    }
+  ],
+  "power_button": false,
+  "control": { "listen": "127.0.0.1:9010", "allow": ["127.0.0.1", "::1"] }
+}

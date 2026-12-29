@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "generated_at": 1767225600,
+  "items": [
+    { "label": "web", "state": "ok", "value": "200 · 41 ms" },
+    { "label": "database", "state": "ok", "value": "up" },
+    { "label": "backup", "state": "warn", "value": "27h ago" },
+    { "label": "queue", "state": "ok", "value": "0 jobs" },
+    { "label": "certs", "state": "ok", "value": "61 days" },
+    { "label": "updates", "state": "ok", "value": "none" }
+  ]
+}
