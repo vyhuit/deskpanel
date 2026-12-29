@@ -1,0 +1,8 @@
+{
+  "generated_at": 1767225600,
+  "note": "alert sent 12:03",
+  "items": [
+    {"label": "web", "state": "down", "value": "HTTP 502"},
+    {"label": "database", "state": "ok", "value": "up"}
+  ]
+}
