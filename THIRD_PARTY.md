@@ -36,8 +36,9 @@ What `internal/lcd` shares with that file is the protocol itself:
 No file, class, function body or comment of that project is included. The Go code has its own structure
 (pure packet encoders, a display type with reopen/back-off/reset-before-reuse, rotation, a changed-tile
 differ) and none of the reference's (update queue, model detection, port auto-detection, image handling).
-The few lines that pack the header and compute the brightness byte necessarily read almost the same in
-any language, because the wire format fixes them.
+The header packing (`EncodeCmd`, four 10-bit fields in one 40-bit word) and the brightness byte
+(`EncodeBrightness`, integer arithmetic) are written in deskpanel's own form; tests pin their output to
+fixed byte vectors checked on the panel.
 
 On that basis this repository is published under the MIT licence. If you are the author of the reference
 project and see it differently, please open an issue.

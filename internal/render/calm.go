@@ -12,13 +12,20 @@ import (
 
 func drawCalm(img *image.RGBA, m Model) {
 	fill(img, img.Bounds(), cBg)
+	drawDashboard(img, m, drawHero)
+}
+
+// drawDashboard draws everything the Calm scene shows except the background; hero draws the box on the
+// left under the clock. The Incident scene uses the same dashboard with its own box, so an incident
+// never hides the clock, the metrics or the other items (design: docs/design/incident-layout.md).
+func drawDashboard(img *image.RGBA, m Model, hero func(*image.RGBA, Model)) {
 
 	// left: clock, date
 	now := m.Now.In(m.loc())
 	text(img, Light, 62, 14, 62, cText, now.Format("15:04"), 0)
 	text(img, SemiBold, 12, 17, 84, cDim, strings.ToUpper(now.Format("Mon · 2 Jan")), 0.6)
 
-	drawHero(img, m)
+	hero(img, m)
 
 	// right: cards
 	y := cardTop
@@ -42,14 +49,19 @@ func drawCalm(img *image.RGBA, m Model) {
 	if len(refs) > MaxChips {
 		refs = refs[:MaxChips]
 	}
-	top := chipRow1
-	if len(refs) > MaxChips/2 {
-		top = chipRow0
-	}
+	top := m.chipTop()
 	for i, ref := range refs {
 		x := 16 + i%3*152
 		chip(img, image.Rect(x, top+i/3*40, x+144, top+i/3*40+32), m.cell(ref))
 	}
+}
+
+// chipTop is the y of the first row of footer chips.
+func (m Model) chipTop() int {
+	if n := len(m.chips()); n > MaxChips/2 {
+		return chipRow0
+	}
+	return chipRow1
 }
 
 // heroText says what the big box on the left claims; it is only ever drawn from a trusted document.

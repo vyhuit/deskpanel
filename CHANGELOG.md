@@ -7,6 +7,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 First public release.
 
+### Changed
+
+- The Incident scene keeps the whole dashboard (clock, cards, chips): the box under the clock becomes
+  the incident box (count, since when, the items that are down) and a red frame runs around the
+  screen. Before, an incident replaced the whole screen and hid everything else while it lasted.
+  Design notes: `docs/design/incident-layout.md`.
+
 ### Added
 
 - Driver for the Turing Smart Screen 3.5" revision A over USB serial: changed-tile updates, brightness,

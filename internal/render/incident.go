@@ -3,6 +3,7 @@ package render
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"time"
 
 	"github.com/vyhuit/deskpanel/internal/feed"
@@ -10,7 +11,7 @@ import (
 
 const (
 	incidentMaxItems = 4
-	incidentTextW    = 286
+	incidentTextW    = 194 // incident box width minus padding
 )
 
 type incLines struct {
@@ -38,12 +39,12 @@ func incidentLines(m Model) incLines {
 			l.more = len(down) - incidentMaxItems
 			break
 		}
-		l.items = append(l.items, ellipsize(Regular, 12.5, itemLine(it), incidentTextW))
+		l.items = append(l.items, ellipsize(Regular, 11.5, itemLine(it), incidentTextW))
 	}
 	return l
 }
 
-// localLine summarises this machine for the footer of the Incident and No signal scenes.
+// localLine summarises this machine for the footer of the No signal scene.
 func localLine(m Model) string {
 	l := m.Local
 	if l.TempC <= 0 {
@@ -52,44 +53,76 @@ func localLine(m Model) string {
 	return fmt.Sprintf("CPU %.0f%% · %.0f° · RAM %d%%", l.CPUPct, l.TempC, pct(l.MemUsedMB, l.MemTotalMB))
 }
 
+// Incident layout: the Calm dashboard stays (clock, cards, chips) and the box under the clock turns
+// into the incident box, which grows down to the chips. A red frame around the whole screen makes the
+// state readable from across the room. Earlier versions replaced the whole screen with the incident,
+// which hid the clock and every other metric for as long as the incident lasted.
+const (
+	incFrame    = 3   // px, red frame around the screen
+	incBoxTop   = 100 // same top as the Calm box
+	incLineStep = 19
+)
+
+// incidentBox is the rectangle of the incident box for m.
+func incidentBox(m Model) image.Rectangle {
+	return image.Rect(16, incBoxTop, 234, m.chipTop()-10)
+}
+
+// incidentRoom is how many item lines fit in box b (the last line may become "+N more").
+func incidentRoom(b image.Rectangle) int {
+	return max(1, (b.Dy()-incHeadH-8)/incLineStep)
+}
+
+const incHeadH = 62 // tag + count + "since" line
+
 func drawIncident(img *image.RGBA, m Model) {
-	radialBg(img, rgb(0x3a, 0x09, 0x10), rgb(0x12, 0x04, 0x0a))
-	pill(img, 16, 14, "INCIDENT", cRed)
+	fill(img, img.Bounds(), cBg)
+	drawDashboard(img, m, drawIncidentBox)
+	// frame last so nothing covers it
+	fr := withA(cRed, 0.9)
+	fill(img, image.Rect(0, 0, W, incFrame), fr)
+	fill(img, image.Rect(0, H-incFrame, W, H), fr)
+	fill(img, image.Rect(0, 0, incFrame, H), fr)
+	fill(img, image.Rect(W-incFrame, 0, W, H), fr)
+}
+
+func drawIncidentBox(img *image.RGBA, m Model) {
+	b := incidentBox(m)
+	roundRect(img, b, 12, func(x, y int) color.RGBA {
+		t := (float64(x-b.Min.X)/float64(b.Dx()) + float64(y-b.Min.Y)/float64(b.Dy())) / 2
+		return withA(cRed, 0.24-0.14*t)
+	}, withA(cRed, 0.55))
+	dot(img, 31, float64(b.Min.Y)+15, 2.5, cRed)
+	text(img, SemiBold, 10, 38, b.Min.Y+19, cRed, "INCIDENT", 2)
+
 	l := incidentLines(m)
-	text(img, ExtraBold, 96, 12, 132, cRed, fmt.Sprint(l.count), 0)
-	word := "issues"
+	head := fmt.Sprintf("%d issues", l.count)
 	if l.count == 1 {
-		word = "issue"
+		head = "1 issue"
 	}
-	text(img, ExtraBold, 18, 16, 158, cText, word, 0)
+	text(img, ExtraBold, 21, 28, b.Min.Y+44, cText, head, 0)
 	if m.Since > 0 {
-		text(img, Regular, 11, 16, 175, cRedTx, fmt.Sprintf("since %s · %s", m.hhmm(time.Unix(m.Since, 0)), FormatDuration(m.SrcNow-m.Since)), 0)
+		text(img, Regular, 11, 28, b.Min.Y+60, cRedTx,
+			ellipsize(Regular, 11, fmt.Sprintf("since %s · %s", m.hhmm(time.Unix(m.Since, 0)), FormatDuration(m.SrcNow-m.Since)), b.Dx()-24), 0)
 	}
 
-	sep := withA(cRed, 0.2)
-	x, y := 178, 36
-	for i, it := range l.items {
-		if i > 0 {
-			hline(img, x, 464, y-20, sep)
-		}
-		text(img, Regular, 12.5, x, y, cText, it, 0)
-		y += 32
+	items, more := l.items, l.more
+	room := incidentRoom(b)
+	if len(items) > room { // keep the last line for the count of the rest
+		more += len(items) - (room - 1)
+		items = items[:room-1]
 	}
-	if l.more > 0 {
-		text(img, SemiBold, 11.5, x, y, cRedTx, fmt.Sprintf("+%d more", l.more), 0)
-		y += 26
+	y := b.Min.Y + incHeadH + 20
+	hline(img, b.Min.X+12, b.Max.X-12, y-14, withA(cRed, 0.3))
+	for _, it := range items {
+		text(img, Regular, 11.5, 28, y, cText, ellipsize(Regular, 11.5, it, b.Dx()-24), 0)
+		y += incLineStep
 	}
-	if m.Doc != nil && m.Doc.Note != "" {
-		hline(img, x, 464, y-18, sep)
-		text(img, Regular, 11.5, x, y, cRedTx, ellipsize(Regular, 11.5, m.Doc.Note, incidentTextW), 0)
+	if more > 0 {
+		text(img, SemiBold, 11, 28, y, cRedTx, fmt.Sprintf("+%d more", more), 0)
+		return
 	}
-
-	footChip(img, image.Rect(16, 276, 300, 308), "Local ", localLine(m), sep)
-	upd := m.LastGood
-	if m.Doc != nil && m.Doc.GeneratedAt > 0 {
-		upd = time.Unix(m.Doc.GeneratedAt, 0)
-	}
-	if !upd.IsZero() {
-		footChip(img, image.Rect(308, 276, 464, 308), "Updated ", m.hhmm(upd), sep)
+	if m.Doc != nil && m.Doc.Note != "" && len(items) < room {
+		text(img, Regular, 11, 28, y, cRedTx, ellipsize(Regular, 11, m.Doc.Note, b.Dx()-24), 0)
 	}
 }

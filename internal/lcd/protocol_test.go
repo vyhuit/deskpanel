@@ -14,6 +14,8 @@ func TestEncodeCmd(t *testing.T) {
 	}{
 		{DisplayBitmap, 0, 0, 319, 479, [6]byte{0, 0, 4, 253, 223, 197}},
 		{DisplayBitmap, 10, 20, 100, 200, [6]byte{2, 129, 65, 144, 200, 197}},
+		{SetBrightness, 1023, 1023, 1023, 1023, [6]byte{255, 255, 255, 255, 255, 110}},
+		{Reset, 1, 2, 3, 4, [6]byte{0, 64, 32, 12, 4, 101}},
 	}
 	for _, c := range cases {
 		if got := EncodeCmd(c.c, c.x, c.y, c.ex, c.ey); got != c.want {
@@ -118,5 +120,17 @@ func TestMountFlip(t *testing.T) {
 	m.RotateRectInto(q, l, image.Rect(10, 0, 20, 5))
 	if q.RGBAAt(3, LW-1-15).R != 9 {
 		t.Fatal("partial flipped rect misplaced")
+	}
+}
+
+// The brightness scale must stay what the panel expects for every percentage:
+// level = 255 - pct/100*255, truncated.
+func TestEncodeBrightness_AllLevels(t *testing.T) {
+	for p := 0; p <= 100; p++ {
+		want := int(255 - float64(p)/100*255)
+		got := EncodeBrightness(p)
+		if lvl := int(got[0])<<2 | int(got[1])>>6; lvl != want {
+			t.Fatalf("brightness %d%%: got level %d want %d", p, lvl, want)
+		}
 	}
 }

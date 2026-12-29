@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/vyhuit/deskpanel/internal/feed"
+	"github.com/vyhuit/deskpanel/internal/scene"
 )
 
 func incidentModel(n int, long bool) Model {
@@ -34,7 +35,7 @@ func TestIncident_TruncatesAndCounts(t *testing.T) {
 		t.Fatalf("items=%d more=%d count=%d", len(l.items), l.more, l.count)
 	}
 	l = incidentLines(incidentModel(1, true))
-	if !strings.HasSuffix(l.items[0], "…") || textWidth(Regular, 12.5, l.items[0], 0) > incidentTextW {
+	if !strings.HasSuffix(l.items[0], "…") || textWidth(Regular, 11.5, l.items[0], 0) > incidentTextW {
 		t.Fatalf("long line not ellipsized to width: %q", l.items[0])
 	}
 	_ = Render(incidentModel(7, true)) // must not panic
@@ -88,5 +89,36 @@ func TestFootChip_NeverOverflows(t *testing.T) {
 				t.Fatalf("ink outside chip at (%d,%d)", x, y)
 			}
 		}
+	}
+}
+
+// The incident must not hide the rest of the dashboard: the clock area and the right-hand cards are
+// drawn exactly as in the Calm scene, and the screen gets a red frame.
+func TestIncident_KeepsDashboard(t *testing.T) {
+	inc, _ := Fixture("incident")
+	calm := inc
+	calm.Kind = scene.Calm
+	a, b := Render(inc), Render(calm)
+	for _, r := range []image.Rectangle{image.Rect(14, 10, 234, 92), image.Rect(248, 14, 464, 220)} {
+		for y := r.Min.Y; y < r.Max.Y; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				if a.RGBAAt(x, y) != b.RGBAAt(x, y) {
+					t.Fatalf("incident changed the dashboard at (%d,%d)", x, y)
+				}
+			}
+		}
+	}
+	if c := a.RGBAAt(1, 160); c.R < 200 || c.G > 100 {
+		t.Fatalf("no red frame: %v", c)
+	}
+}
+
+// Many issues in a short box: the list ends with "+N more" and stays inside the box.
+func TestIncident_FitsBox(t *testing.T) {
+	m := incidentModel(9, true)
+	b := incidentBox(m)
+	room := incidentRoom(b)
+	if room < 1 || b.Min.Y+incHeadH+20+(room-1)*incLineStep > b.Max.Y-4 {
+		t.Fatalf("room %d does not fit box %v", room, b)
 	}
 }

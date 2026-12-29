@@ -26,22 +26,27 @@ const (
 	DisplayBitmap  Cmd = 197
 )
 
-// EncodeCmd packs coordinates and command into the 6-byte header.
+// EncodeCmd builds the 6-byte command header: the four coordinates as 10-bit fields, most significant
+// first, fill a 40-bit big-endian word (5 bytes), and the command byte follows.
 func EncodeCmd(c Cmd, x, y, ex, ey int) [6]byte {
-	return [6]byte{
-		byte(x >> 2),
-		byte((x&3)<<6 + y>>4),
-		byte((y&15)<<4 + ex>>6),
-		byte((ex&63)<<2 + ey>>8),
-		byte(ey & 255),
-		byte(c),
+	var word uint64
+	for _, v := range [4]int{x, y, ex, ey} {
+		word = word<<10 | uint64(v)&0x3ff
 	}
+	var h [6]byte
+	for i := 4; i >= 0; i-- {
+		h[i] = byte(word)
+		word >>= 8
+	}
+	h[5] = byte(c)
+	return h
 }
 
-// EncodeBrightness converts 0..100 % to the panel's inverted 0(bright)..255(dark) scale.
+// EncodeBrightness converts 0..100 % to the panel's inverted scale, 0 = brightest, 255 = darkest.
+// The level is 255 minus pct·255/100 rounded up (the value the panel's reference driver sends).
 func EncodeBrightness(pct int) [6]byte {
 	pct = max(0, min(100, pct))
-	return EncodeCmd(SetBrightness, int(255-float64(pct)/100*255), 0, 0, 0) // same truncation as reference
+	return EncodeCmd(SetBrightness, 255-(pct*255+99)/100, 0, 0, 0)
 }
 
 // EncodeOrientationPortrait is the 16-byte orientation packet for the native portrait mode.

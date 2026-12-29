@@ -4,7 +4,8 @@ A status panel for the small 3.5" USB "smart screen" that many mini-PC cases and
 (Turing Smart Screen, revision A). One glance tells you whether your things are fine:
 
 - **Calm** when everything is fine: clock, a headline, a few local metrics, your own status items.
-- **Incident** as soon as one item is down: big red count, the items that are down, full brightness.
+- **Incident** as soon as one item is down: the dashboard stays, the box under the clock turns red with
+  the count and the items that are down, a red frame runs around the screen, full brightness.
 - **No signal** when the status cannot be vouched for (source unreachable, stale or unreadable).
   The panel never keeps showing "healthy" from old data.
 - **Night**: a dim clock during the hours you choose. An incident or a lost signal still breaks through.
