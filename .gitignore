@@ -1,0 +1,6 @@
+dist/
+/deskpanel
+*.test
+*.out
+/preview*.png
+/config.json
